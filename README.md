@@ -19,13 +19,17 @@
 
 ## اللقطات
 
-| الإعداد الأول | الرئيسية (غامق) | السور | قراءة السورة |
-| --- | --- | --- | --- |
-| ![](docs/screenshots/01-onboarding.png) | ![](docs/screenshots/02-home-dark.png) | ![](docs/screenshots/03-surahs-dark.png) | ![](docs/screenshots/04-reader-dark.png) |
+| الإعداد الأول | الرئيسية | السور |
+| --- | --- | --- |
+| ![](docs/screenshots/onboarding-light.png) | ![](docs/screenshots/home-light.png) | ![](docs/screenshots/surahs-light.png) |
 
-| المحفوظات | الإعدادات | الرئيسية (فاتح) | قراءة (فاتح) |
-| --- | --- | --- | --- |
-| ![](docs/screenshots/05-bookmarks-dark.png) | ![](docs/screenshots/06-settings-dark.png) | ![](docs/screenshots/07-home-light.png) | ![](docs/screenshots/08-reader-light.png) |
+| قراءة السورة | المحفوظات | الإعدادات |
+| --- | --- | --- |
+| ![](docs/screenshots/reader-light.png) | ![](docs/screenshots/bookmarks-light.png) | ![](docs/screenshots/settings-light.png) |
+
+| الرئيسية (غامق) | قراءة (غامق) | المحفوظات (غامق) |
+| --- | --- | --- |
+| ![](docs/screenshots/home-dark.png) | ![](docs/screenshots/reader-dark.png) | ![](docs/screenshots/bookmarks-dark.png) |
 
 > اللقطات من التطبيق شغال (بناء الـweb من نفس الكود) على مقاس موبايل 430×932.
 
