@@ -11,22 +11,22 @@ class AppBottomNav extends StatelessWidget {
   final int currentIndex;
 
   static const List<String> _routes = <String>[
-    AppRoutes.surahs,
     AppRoutes.home,
+    AppRoutes.surahs,
     AppRoutes.bookmarks,
     AppRoutes.settings,
   ];
 
   static const List<IconData> _icons = <IconData>[
-    Icons.menu_book_rounded,
     Icons.home_rounded,
+    Icons.menu_book_rounded,
     Icons.bookmark_rounded,
     Icons.settings_rounded,
   ];
 
   static const List<String> _labels = <String>[
-    'السور',
     'الرئيسية',
+    'السور',
     'المحفوظات',
     'الإعدادات',
   ];

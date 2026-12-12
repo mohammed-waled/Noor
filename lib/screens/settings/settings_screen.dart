@@ -415,16 +415,19 @@ class _ThemeOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 18),
         decoration: BoxDecoration(
-          color: selected ? AppColors.greenDeep : AppColors.cream,
+          color: selected
+              ? scheme.primary.withValues(alpha: 0.18)
+              : scheme.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: selected ? AppColors.gold : AppColors.line,
+            color: selected ? AppColors.gold : scheme.outline,
             width: selected ? 1.8 : 1,
           ),
         ),
@@ -433,7 +436,7 @@ class _ThemeOption extends StatelessWidget {
             Icon(
               icon,
               size: 24,
-              color: selected ? AppColors.goldSoft : AppColors.inkSoft,
+              color: selected ? AppColors.gold : scheme.onSurfaceVariant,
             ),
             const SizedBox(height: 8),
             Text(
@@ -442,7 +445,7 @@ class _ThemeOption extends StatelessWidget {
                 fontFamily: 'Tajawal',
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
-                color: selected ? AppColors.cream : AppColors.ink,
+                color: scheme.onSurface,
               ),
             ),
           ],

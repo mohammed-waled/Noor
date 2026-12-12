@@ -479,7 +479,7 @@ class _AyahRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
         color: selected
-            ? AppColors.greenSoft.withValues(alpha: 0.65)
+            ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.14)
             : Colors.transparent,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
@@ -545,7 +545,7 @@ class _AudioPlayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.creamCard,
+      color: Theme.of(context).colorScheme.surface,
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
       child: Row(
         children: <Widget>[
@@ -652,7 +652,9 @@ class _AudioPlayer extends StatelessWidget {
             icon: Icon(
               Icons.repeat_one_rounded,
               size: 20,
-              color: audio.isLooping ? AppColors.green : AppColors.inkSoft,
+              color: audio.isLooping
+                  ? Theme.of(context).colorScheme.primary
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ],

@@ -210,7 +210,7 @@ class _SurahsScreenState extends ConsumerState<SurahsScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 0),
+      bottomNavigationBar: const AppBottomNav(currentIndex: 1),
     );
   }
 }
@@ -228,8 +228,11 @@ class _SurahRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     return Material(
-      color: highlighted ? AppColors.greenSoft : AppColors.creamCard,
+      color: highlighted
+          ? scheme.primary.withValues(alpha: 0.16)
+          : scheme.surface,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onTap,
@@ -239,7 +242,7 @@ class _SurahRow extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: highlighted ? AppColors.green : AppColors.line,
+              color: highlighted ? scheme.primary : scheme.outline,
               width: highlighted ? 1.4 : 1,
             ),
           ),
@@ -251,7 +254,7 @@ class _SurahRow extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: highlighted ? AppColors.greenDeep : AppColors.cream,
+                  color: highlighted ? scheme.primary : scheme.surface,
                   border: Border.all(color: AppColors.gold),
                 ),
                 child: Text(
@@ -260,7 +263,9 @@ class _SurahRow extends StatelessWidget {
                     fontFamily: 'Tajawal',
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: highlighted ? AppColors.cream : AppColors.greenDeep,
+                    color: highlighted
+                        ? scheme.onPrimary
+                        : scheme.onSurface,
                   ),
                 ),
               ),
@@ -284,9 +289,10 @@ class _SurahRow extends StatelessWidget {
                       '${surah.numberOfAyahs} آية • ${surah.revelationLabel}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Tajawal',
                         fontSize: 11.5,
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
                   ],
