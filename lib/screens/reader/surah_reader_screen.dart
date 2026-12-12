@@ -189,6 +189,8 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
       currentSurahNumber: audio.currentSurahNumber,
       surahNumber: detail.surah.number,
       hasCurrentAudio: audio.currentUrl != null,
+      continuousMode: _continuous,
+      audioIsContinuous: audio.isContinuous,
     );
     switch (action) {
       case PlaybackAction.pause:

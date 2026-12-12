@@ -50,6 +50,60 @@ void main() {
     );
   });
 
+  test('آية واحدة شغالة وبعدين طلب سورة كاملة → تشغيل جديد', () {
+    expect(
+      resolvePlaybackAction(
+        isPlaying: true,
+        currentSurahNumber: 112,
+        surahNumber: 112,
+        hasCurrentAudio: true,
+        continuousMode: true,
+        audioIsContinuous: false,
+      ),
+      PlaybackAction.startNew,
+    );
+  });
+
+  test('سورة كاملة شغالة وبعدين طلب آية واحدة → تشغيل جديد', () {
+    expect(
+      resolvePlaybackAction(
+        isPlaying: true,
+        currentSurahNumber: 112,
+        surahNumber: 112,
+        hasCurrentAudio: true,
+        continuousMode: false,
+        audioIsContinuous: true,
+      ),
+      PlaybackAction.startNew,
+    );
+  });
+
+  test('آية شغالة وسورة تانية مفتوحة → تشغيل جديد مش إيقاف', () {
+    expect(
+      resolvePlaybackAction(
+        isPlaying: true,
+        currentSurahNumber: 112,
+        surahNumber: 114,
+        hasCurrentAudio: true,
+      ),
+      PlaybackAction.startNew,
+    );
+  });
+
+  test('سورة كاملة شغالة ونفس السورة → إيقاف مؤقت', () {
+    expect(
+      resolvePlaybackAction(
+        isPlaying: true,
+        currentSurahNumber: 2,
+        surahNumber: 2,
+        hasCurrentAudio: true,
+        continuousMode: true,
+        audioIsContinuous: true,
+      ),
+      PlaybackAction.pause,
+    );
+  });
+
   test('زرار الآية التالية بيتقدّم آية واحدة', () {
     expect(nextAyahNumber(current: 1, total: 7), 2);
     expect(nextAyahNumber(current: 5, total: 7), 6);

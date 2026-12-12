@@ -171,7 +171,7 @@ class AudioController extends ChangeNotifier {
 
   void _onPlayerState(PlayerState playerState) {
     if (playerState.processingState == ProcessingState.completed) {
-      if (!_isContinuous || isLooping || _advancing) {
+      if (_isLoading || !_isContinuous || isLooping || _advancing) {
         return;
       }
       if (_queueIndex >= _queue.length ||

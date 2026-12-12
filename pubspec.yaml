@@ -1,7 +1,7 @@
 name: noor_quran
 description: "نور - تطبيق عربي لقراءة القرآن الكريم مع التلاوة والمحفوظات."
 publish_to: 'none'
-version: 1.4.2+8
+version: 1.4.3+9
 
 environment:
   sdk: ^3.14.3
