@@ -469,10 +469,10 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
       );
       spans.add(
         TextSpan(
-          text: ' ۝${_arabicNumber(ayah.numberInSurah)} ',
+          text: ' ﴿${_arabicNumber(ayah.numberInSurah)}﴾ ',
           style: TextStyle(
-            fontFamily: 'Tajawal',
-            fontSize: 15 * settings.fontScale,
+            fontFamily: 'Amiri',
+            fontSize: 21 * settings.fontScale,
             fontWeight: FontWeight.w700,
             color: Theme.of(context).colorScheme.primary,
           ),

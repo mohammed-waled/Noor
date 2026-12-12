@@ -34,6 +34,7 @@ class AudioController extends ChangeNotifier {
   List<AudioTrack> _queue = const <AudioTrack>[];
   int _queueIndex = 0;
   bool _isContinuous = false;
+  bool _advancing = false;
 
   String? get currentUrl => _currentUrl;
 
@@ -144,13 +145,24 @@ class AudioController extends ChangeNotifier {
   }
 
   void _onPlayerState(PlayerState playerState) {
-    if (playerState.processingState == ProcessingState.completed &&
-        _isContinuous &&
-        _queueIndex + 1 < _queue.length &&
-        !isLooping) {
+    if (playerState.processingState == ProcessingState.completed) {
+      if (!_isContinuous || isLooping || _advancing) {
+        return;
+      }
+      if (_queueIndex >= _queue.length ||
+          _queue[_queueIndex].url != _currentUrl) {
+        return;
+      }
+      if (_queueIndex + 1 >= _queue.length) {
+        return;
+      }
+      _advancing = true;
       _queueIndex += 1;
       final AudioTrack track = _queue[_queueIndex];
-      unawaited(_start(url: track.url, title: track.title));
+      unawaited(
+        _start(url: track.url, title: track.title)
+            .whenComplete(() => _advancing = false),
+      );
       return;
     }
     final bool playing = playerState.playing &&

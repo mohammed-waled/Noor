@@ -325,6 +325,7 @@ class _ReciterField extends StatelessWidget {
                   fontFamily: 'Tajawal',
                   fontSize: 14.5,
                   fontWeight: FontWeight.w600,
+                  color: AppColors.greenDeep,
                 ),
                 items: <DropdownMenuItem<String>>[
                   for (final AudioEdition edition in editions)
@@ -334,6 +335,12 @@ class _ReciterField extends StatelessWidget {
                         edition.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: 'Tajawal',
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.greenDeep,
+                        ),
                       ),
                     ),
                 ],
