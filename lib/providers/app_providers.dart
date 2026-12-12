@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../core/router/app_router.dart';
 import '../core/state/app_session.dart';
 import '../services/audio_controller.dart';
+import '../services/prayer_times_service.dart';
 import '../services/prefs_service.dart';
 import '../services/quran_api_service.dart';
 
@@ -19,6 +20,9 @@ final Provider<AppSession> appSessionProvider = Provider<AppSession>(
 
 final Provider<QuranApiService> quranApiProvider =
     Provider<QuranApiService>((Ref ref) => QuranApiService());
+
+final Provider<PrayerTimesService> prayerTimesServiceProvider =
+    Provider<PrayerTimesService>((Ref ref) => PrayerTimesService());
 
 final Provider<GoRouter> routerProvider =
     Provider<GoRouter>((Ref ref) => buildAppRouter(ref));

@@ -1,28 +1,31 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/bookmark.dart';
 import '../../models/last_read.dart';
+import '../../models/prayer_times.dart';
 import '../../models/surah.dart';
 import '../../providers/bookmarks_provider.dart';
 import '../../providers/last_read_provider.dart';
 import '../../providers/quran_providers.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/app_bottom_nav.dart';
-import '../../widgets/app_logo.dart';
-import '../../widgets/async_states.dart';
-import '../../widgets/section_header.dart';
-import '../../widgets/stat_card.dart';
-import '../../widgets/surah_tile.dart';
+import '../../widgets/green_header.dart';
+import '../../widgets/ornaments.dart';
 
-/// الرئيسية: متابعة القراءة + أرقام سريعة + اختصارات + سور مقترحة.
+/// الرئيسية: آخر موضع، السورة التالية، وردك اليومي، ومواقيت الصلاة.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
-  void _openSurah(BuildContext context, int surahNumber, {int? ayahNumber, Surah? surah}) {
+  void _openSurah(
+    BuildContext context,
+    int surahNumber, {
+    int? ayahNumber,
+    Surah? surah,
+  }) {
     context.push(
       AppRoutes.surahReader(surahNumber, ayahNumber: ayahNumber),
       extra: surah,
@@ -31,256 +34,225 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ThemeData theme = Theme.of(context);
     final SettingsState settings = ref.watch(settingsProvider);
     final List<Bookmark> bookmarks = ref.watch(bookmarksProvider);
     final LastRead? lastRead = ref.watch(lastReadProvider);
-    final AsyncValue<List<Surah>> surahsAsync = ref.watch(surahsProvider);
+    final List<Surah> surahs =
+        ref.watch(surahsProvider).valueOrNull ?? const <Surah>[];
+    final AsyncValue<PrayerTimes?> prayerAsync = ref.watch(prayerTimesProvider);
+
+    Surah? findSurah(int number) {
+      for (final Surah surah in surahs) {
+        if (surah.number == number) {
+          return surah;
+        }
+      }
+      return null;
+    }
+
+    final int currentNumber = lastRead?.surahNumber ?? 1;
+    final int currentAyah = lastRead?.ayahNumber ?? 1;
+    final Surah? currentSurah = findSurah(currentNumber);
+    final Surah? nextSurah = findSurah(currentNumber + 1);
+    final int totalAyahs = currentSurah?.numberOfAyahs ?? 0;
+    final int wirdStart = totalAyahs == 0
+        ? currentAyah
+        : (currentAyah >= totalAyahs ? 1 : currentAyah + 1);
+    final int wirdEnd = totalAyahs == 0
+        ? wirdStart + 9
+        : (wirdStart + 9 > totalAyahs ? totalAyahs : wirdStart + 9);
 
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        'السلام عليكم',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'نور',
-                        style: theme.textTheme.headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => context.go(AppRoutes.settings),
-                  tooltip: 'الإعدادات',
-                  icon: const Icon(Icons.settings_outlined),
-                ),
-              ],
+      body: Column(
+        children: <Widget>[
+          GreenHeader(
+            title: 'نور',
+            compact: true,
+            leading: IconButton(
+              onPressed: () => context.go(AppRoutes.settings),
+              tooltip: 'الإعدادات',
+              icon: const Icon(Icons.settings_outlined, size: 22),
             ),
-            const SizedBox(height: 16),
-            _ContinueCard(
-              lastRead: lastRead,
-              onOpen: () => _openSurah(
-                context,
-                lastRead?.surahNumber ?? 1,
-                ayahNumber: lastRead?.ayahNumber,
-              ),
+            trailing: IconButton(
+              onPressed: () => context.go(AppRoutes.surahs),
+              tooltip: 'السور',
+              icon: const Icon(Icons.menu_book_rounded, size: 22),
             ),
-            const SizedBox(height: 12),
-            Row(
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 22),
               children: <Widget>[
-                const Expanded(
-                  child: StatCard(
-                    icon: Icons.menu_book_rounded,
-                    value: '114',
-                    label: 'سورة',
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: StatCard(
-                    icon: Icons.bookmark_rounded,
-                    value: '${bookmarks.length}',
-                    label: 'محفوظة',
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: StatCard(
-                    icon: Icons.format_quote_rounded,
-                    value: '6236',
-                    label: 'آية',
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 22),
-            const SectionHeader(title: 'تصفح'),
-            const SizedBox(height: 8),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 1.95,
-              children: <Widget>[
-                _QuickTile(
-                  icon: Icons.menu_book_rounded,
-                  label: 'كل السور',
-                  onTap: () => context.go(AppRoutes.surahs),
-                ),
-                _QuickTile(
-                  icon: Icons.bookmark_rounded,
-                  label: 'المحفوظات',
-                  onTap: () => context.go(AppRoutes.bookmarks),
-                ),
-                _QuickTile(
-                  icon: Icons.play_circle_outline_rounded,
-                  label: 'متابعة القراءة',
-                  onTap: () => _openSurah(
+                _LastPositionCard(
+                  surahName: currentSurah?.name ?? lastRead?.surahName ?? 'سورة الفاتحة',
+                  ayahNumber: currentAyah,
+                  totalAyahs: totalAyahs,
+                  onContinue: () => _openSurah(
                     context,
-                    lastRead?.surahNumber ?? 1,
-                    ayahNumber: lastRead?.ayahNumber,
+                    currentNumber,
+                    ayahNumber: currentAyah,
+                    surah: currentSurah,
                   ),
                 ),
-                _QuickTile(
-                  icon: Icons.tune_rounded,
-                  label: 'الإعدادات',
-                  onTap: () => context.go(AppRoutes.settings),
+                const SizedBox(height: 12),
+                _NextSurahCard(
+                  surah: nextSurah,
+                  onOpen: nextSurah == null
+                      ? null
+                      : () => _openSurah(
+                            context,
+                            nextSurah.number,
+                            surah: nextSurah,
+                          ),
+                ),
+                const SizedBox(height: 12),
+                _DailyWirdCard(
+                  surahName: currentSurah?.name ?? 'سورة الفاتحة',
+                  start: wirdStart,
+                  end: wirdEnd,
+                  onOpen: () => _openSurah(
+                    context,
+                    currentNumber,
+                    ayahNumber: wirdStart,
+                    surah: currentSurah,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                prayerAsync.when(
+                  loading: () => const _PrayerTimesShell(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 18),
+                      child: Center(
+                        child: SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2.2),
+                        ),
+                      ),
+                    ),
+                  ),
+                  error: (Object error, StackTrace stackTrace) =>
+                      const SizedBox.shrink(),
+                  data: (PrayerTimes? times) {
+                    if (times == null) {
+                      return const SizedBox.shrink();
+                    }
+                    return _PrayerTimesCard(times: times);
+                  },
+                ),
+                const SizedBox(height: 14),
+                _SummaryRow(
+                  bookmarks: bookmarks.length,
+                  reciter: settings.reciterName,
                 ),
               ],
             ),
-            const SizedBox(height: 22),
-            SectionHeader(
-              title: 'سور مقترحة',
-              actionLabel: 'الكل',
-              onAction: () => context.go(AppRoutes.surahs),
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 136,
-              child: surahsAsync.when(
-                loading: () => const Center(
-                  child: SizedBox(
-                    width: 26,
-                    height: 26,
-                    child: CircularProgressIndicator(strokeWidth: 2.6),
-                  ),
-                ),
-                error: (Object error, StackTrace stackTrace) => InlineError(
-                  message: 'مش قادر يجيب السور.',
-                  onRetry: () => ref.invalidate(surahsProvider),
-                ),
-                data: (List<Surah> surahs) {
-                  final List<Surah> suggestions = surahs.take(8).toList();
-                  return ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: suggestions.length,
-                    itemBuilder: (BuildContext context, int index) {
-                      final Surah surah = suggestions[index];
-                      return Padding(
-                        padding: EdgeInsets.only(left: index == 0 ? 0 : 10),
-                        child: _SuggestionCard(
-                          surah: surah,
-                          onTap: () => _openSurah(context, surah.number, surah: surah),
-                        ),
-                      );
-                    },
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'القارئ الحالي: ${settings.reciterName}',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 0),
+      bottomNavigationBar: const AppBottomNav(currentIndex: 1),
     );
   }
 }
 
-class _ContinueCard extends StatelessWidget {
-  const _ContinueCard({required this.lastRead, required this.onOpen});
+class _LastPositionCard extends StatelessWidget {
+  const _LastPositionCard({
+    required this.surahName,
+    required this.ayahNumber,
+    required this.totalAyahs,
+    required this.onContinue,
+  });
 
-  final LastRead? lastRead;
-  final VoidCallback onOpen;
+  final String surahName;
+  final int ayahNumber;
+  final int totalAyahs;
+  final VoidCallback onContinue;
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final Color primary = theme.colorScheme.primary;
-    final Color deep = Color.lerp(primary, Colors.black, 0.42) ?? primary;
-
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: LinearGradient(
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
-          colors: <Color>[primary, deep],
-        ),
-      ),
-      child: Stack(
+    return ArabesqueFrame(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Positioned(
-            left: -26,
-            bottom: -34,
-            child: Opacity(opacity: 0.16, child: const AppLogo(size: 150)),
+          Row(
+            children: <Widget>[
+              const Icon(Icons.auto_stories_rounded,
+                  size: 16, color: AppColors.gold),
+              const SizedBox(width: 6),
+              Text(
+                'آخر موضع قراءة',
+                style: TextStyle(
+                  fontFamily: 'Tajawal',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
-          Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
+          const SizedBox(height: 8),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    const Icon(Icons.auto_stories_rounded,
-                        size: 16, color: Colors.white70),
-                    const SizedBox(width: 6),
                     Text(
-                      'أكمل القراءة',
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: Colors.white70),
+                      surahName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'ArefRuqaa',
+                        fontSize: 24,
+                        height: 1.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.greenDeep,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'الآية $ayahNumber',
+                      style: const TextStyle(
+                        fontFamily: 'Tajawal',
+                        fontSize: 13,
+                        color: AppColors.inkSoft,
+                      ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  lastRead == null ? 'سورة الفاتحة' : lastRead!.surahName,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+              ),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.asset(
+                  'assets/images/quran_book.png',
+                  width: 76,
+                  height: 76,
+                  fit: BoxFit.cover,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  lastRead == null
-                      ? 'ابدأ أول جلسة قراءة من هنا'
-                      : 'وقفت عند الآية ${lastRead!.ayahNumber}',
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: Colors.white70),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 14),
-                FilledButton.icon(
-                  onPressed: onOpen,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 44),
-                    backgroundColor: AppColors.gold,
-                    foregroundColor: const Color(0xFF1A1A1A),
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                  ),
-                  icon: const Icon(Icons.play_arrow_rounded, size: 20),
-                  label: Text(lastRead == null ? 'ابدأ' : 'كمّل'),
-                ),
-              ],
+              ),
+            ],
+          ),
+          if (totalAyahs > 0) ...<Widget>[
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: (ayahNumber / totalAyahs).clamp(0.0, 1.0),
+                minHeight: 7,
+                backgroundColor: AppColors.greenSoft,
+                valueColor:
+                    const AlwaysStoppedAnimation<Color>(AppColors.greenDeep),
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 46,
+            child: FilledButton.icon(
+              onPressed: onContinue,
+              icon: const Icon(Icons.play_arrow_rounded, size: 20),
+              label: const Text('متابعة القراءة'),
             ),
           ),
         ],
@@ -289,46 +261,67 @@ class _ContinueCard extends StatelessWidget {
   }
 }
 
-class _QuickTile extends StatelessWidget {
-  const _QuickTile({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
+class _NextSurahCard extends StatelessWidget {
+  const _NextSurahCard({required this.surah, required this.onOpen});
 
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
+  final Surah? surah;
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     return Card(
-      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: onTap,
+        onTap: onOpen,
+        borderRadius: BorderRadius.circular(20),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.all(14),
           child: Row(
             children: <Widget>[
-              Container(
-                width: 34,
-                height: 34,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Icon(icon, size: 18, color: theme.colorScheme.primary),
-              ),
-              const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  label,
-                  style: theme.textTheme.bodyMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Text(
+                      'السورة التالية',
+                      style: TextStyle(
+                        fontFamily: 'Tajawal',
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.inkSoft,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      surah?.name ?? 'خلصت المصحف',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'ArefRuqaa',
+                        fontSize: 20,
+                        height: 1.6,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.greenDeep,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      surah == null ? 'ابدأ من الأول تاني' : '(${surah!.numberOfAyahs} آية)',
+                      style: const TextStyle(
+                        fontFamily: 'Tajawal',
+                        fontSize: 12.5,
+                        color: AppColors.inkSoft,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Image.asset(
+                  'assets/images/mosque_bg.png',
+                  width: 64,
+                  height: 64,
+                  fit: BoxFit.cover,
                 ),
               ),
             ],
@@ -339,50 +332,247 @@ class _QuickTile extends StatelessWidget {
   }
 }
 
-class _SuggestionCard extends StatelessWidget {
-  const _SuggestionCard({required this.surah, required this.onTap});
+class _DailyWirdCard extends StatelessWidget {
+  const _DailyWirdCard({
+    required this.surahName,
+    required this.start,
+    required this.end,
+    required this.onOpen,
+  });
 
-  final Surah surah;
-  final VoidCallback onTap;
+  final String surahName;
+  final int start;
+  final int end;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return SizedBox(
-      width: 108,
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: <Widget>[
-                SurahNumberBadge(number: surah.number, size: 38),
-                const SizedBox(height: 6),
-                Flexible(
-                  child: Text(
-                    surah.name,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
+    return Card(
+      child: InkWell(
+        onTap: onOpen,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: <Widget>[
+              Container(
+                width: 38,
+                height: 38,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.greenSoft,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  '${surah.numberOfAyahs} آية',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                child: const Icon(Icons.check_rounded,
+                    size: 20, color: AppColors.greenDeep),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Text(
+                      'وردك اليومي',
+                      style: TextStyle(
+                        fontFamily: 'Tajawal',
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.inkSoft,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'من $surahName، الآية $start - $end',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Tajawal',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_left_rounded, color: AppColors.inkSoft),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PrayerTimesShell extends StatelessWidget {
+  const _PrayerTimesShell({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                const Icon(Icons.mosque_rounded,
+                    size: 17, color: AppColors.gold),
+                const SizedBox(width: 6),
+                const Text(
+                  'مواقيت الصلاة',
+                  style: TextStyle(
+                    fontFamily: 'Tajawal',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
                   ),
                 ),
               ],
             ),
-          ),
+            child,
+          ],
         ),
       ),
+    );
+  }
+}
+
+class _PrayerTimesCard extends StatelessWidget {
+  const _PrayerTimesCard({required this.times});
+
+  final PrayerTimes times;
+
+  bool _isNext(PrayerTime item, DateTime now) {
+    final List<String> parts = item.time.split(':');
+    if (parts.length != 2) {
+      return false;
+    }
+    final int hour = int.tryParse(parts[0]) ?? 0;
+    final int minute = int.tryParse(parts[1]) ?? 0;
+    return hour > now.hour || (hour == now.hour && minute >= now.minute);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final DateTime now = DateTime.now();
+    PrayerTime? next;
+    for (final PrayerTime item in times.times) {
+      if (_isNext(item, now)) {
+        next = item;
+        break;
+      }
+    }
+    return _PrayerTimesShell(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          const SizedBox(height: 2),
+          Text(
+            times.city,
+            style: const TextStyle(
+              fontFamily: 'Tajawal',
+              fontSize: 11.5,
+              color: AppColors.inkSoft,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: <Widget>[
+              for (final PrayerTime item in times.times)
+                Expanded(
+                  child: Column(
+                    children: <Widget>[
+                      Icon(
+                        item.icon == 0
+                            ? Icons.nightlight_round
+                            : item.icon == 2
+                                ? Icons.dark_mode_rounded
+                                : Icons.wb_sunny_rounded,
+                        size: 16,
+                        color: next?.name == item.name
+                            ? AppColors.gold
+                            : AppColors.inkSoft,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        item.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Tajawal',
+                          fontSize: 10.5,
+                          fontWeight: next?.name == item.name
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color: next?.name == item.name
+                              ? AppColors.greenDeep
+                              : AppColors.inkSoft,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        item.time,
+                        style: TextStyle(
+                          fontFamily: 'Tajawal',
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: next?.name == item.name
+                              ? AppColors.greenDeep
+                              : AppColors.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryRow extends StatelessWidget {
+  const _SummaryRow({required this.bookmarks, required this.reciter});
+
+  final int bookmarks;
+  final String reciter;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        const Icon(Icons.bookmark_rounded, size: 15, color: AppColors.gold),
+        const SizedBox(width: 5),
+        Text(
+          '$bookmarks محفوظة',
+          style: const TextStyle(
+            fontFamily: 'Tajawal',
+            fontSize: 12,
+            color: AppColors.inkSoft,
+          ),
+        ),
+        const SizedBox(width: 14),
+        const Icon(Icons.record_voice_over_rounded,
+            size: 15, color: AppColors.gold),
+        const SizedBox(width: 5),
+        Expanded(
+          child: Text(
+            reciter,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontFamily: 'Tajawal',
+              fontSize: 12,
+              color: AppColors.inkSoft,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

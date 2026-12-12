@@ -144,3 +144,47 @@ class QuranApiService {
     }
   }
 }
+
+/// امتداد لخدمة الـAPI: تفسير آية من إصدار «الميسر».
+extension TafsirApi on QuranApiService {
+  Future<String> fetchTafsir({
+    required int surahNumber,
+    required int ayahNumber,
+  }) async {
+    final Dio dio = Dio(
+      BaseOptions(
+        baseUrl: QuranApiService.defaultBaseUrl,
+        connectTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 20),
+      ),
+    );
+    try {
+      final Response<Map<String, dynamic>> response =
+          await dio.get<Map<String, dynamic>>('/surah/$surahNumber/ar.muyassar');
+      final Object? data = response.data?['data'];
+      if (data is! Map<String, dynamic>) {
+        throw const ApiFailure(
+          ApiFailureKind.badResponse,
+          'التفسير مش متاح دلوقتي.',
+        );
+      }
+      final Object? ayahs = data['ayahs'];
+      if (ayahs is List) {
+        for (final Object? item in ayahs) {
+          if (item is Map<String, dynamic> &&
+              item['numberInSurah'] == ayahNumber) {
+            return (item['text'] as String? ?? '').replaceAll('\ufeff', '').trim();
+          }
+        }
+      }
+      throw const ApiFailure(
+        ApiFailureKind.notFound,
+        'مفيش تفسير للآية دي.',
+      );
+    } on DioException catch (error) {
+      throw ApiFailure.fromDio(error);
+    } finally {
+      dio.close();
+    }
+  }
+}

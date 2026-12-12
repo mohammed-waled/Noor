@@ -1,8 +1,11 @@
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '../../models/api_failure.dart';
 import '../../models/ayah.dart';
 import '../../models/bookmark.dart';
@@ -15,11 +18,12 @@ import '../../providers/last_read_provider.dart';
 import '../../providers/quran_providers.dart';
 import '../../providers/settings_provider.dart';
 import '../../services/audio_controller.dart';
+import '../../services/quran_api_service.dart';
 import '../../widgets/async_states.dart';
-import '../../widgets/audio_bar.dart';
-import '../../widgets/ayah_card.dart';
+import '../../widgets/green_header.dart';
+import '../../widgets/ornaments.dart';
 
-/// شاشة قراءة السورة: تحميل بالصفحات (pagination) + تلاوة + حفظ الآيات.
+/// قراءة السورة: صفحة مصحف بإطار أرابيسك، مشغل صوت، وشريط أدوات.
 class SurahReaderScreen extends ConsumerStatefulWidget {
   const SurahReaderScreen({
     super.key,
@@ -41,8 +45,9 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
 
   final ScrollController _scrollController = ScrollController();
   late final SurahRequest _request;
-  late int _startIndex;
-  late int _visibleCount;
+  int _startIndex = 0;
+  int _visibleCount = _pageSize;
+  int _selectedAyah = 1;
 
   @override
   void initState() {
@@ -54,6 +59,7 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
     final int? target = widget.initialAyahNumber;
     _startIndex = target == null ? 0 : (target - 1).clamp(0, 6235);
     _visibleCount = target == null ? _pageSize : _pageSize * 2;
+    _selectedAyah = target ?? 1;
     _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) => _saveLastRead());
   }
@@ -78,7 +84,7 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
           LastRead(
             surahNumber: surah.number,
             surahName: surah.name,
-            ayahNumber: widget.initialAyahNumber ?? 1,
+            ayahNumber: _selectedAyah,
           ),
         );
   }
@@ -92,16 +98,9 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
       return;
     }
     final SurahDetail? detail = ref.read(surahDetailProvider(_request)).valueOrNull;
-    if (detail == null || !_canLoadMore(detail)) {
+    if (detail == null || _startIndex + _visibleCount >= detail.ayahs.length) {
       return;
     }
-    _loadMore(detail);
-  }
-
-  bool _canLoadMore(SurahDetail detail) =>
-      _startIndex + _visibleCount < detail.ayahs.length;
-
-  void _loadMore(SurahDetail detail) {
     setState(() {
       _visibleCount = math.min(
         _visibleCount + _pageSize,
@@ -121,9 +120,19 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
     });
   }
 
-  void _playAyah(Ayah ayah, SurahDetail detail, AudioController audio) {
-    final String? url = ayah.audioUrl;
-    if (url == null) {
+  Ayah? _selectedIn(SurahDetail detail) {
+    for (final Ayah ayah in detail.ayahs) {
+      if (ayah.numberInSurah == _selectedAyah) {
+        return ayah;
+      }
+    }
+    return detail.ayahs.isEmpty ? null : detail.ayahs.first;
+  }
+
+  void _playSelected(SurahDetail detail, AudioController audio) {
+    final Ayah? ayah = _selectedIn(detail);
+    final String? url = ayah?.audioUrl;
+    if (ayah == null || url == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('التلاوة مش متاحة للآية دي.')),
       );
@@ -131,11 +140,39 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
     }
     audio.toggle(
       url: url,
-      title: '${detail.surah.name} • آية ${ayah.numberInSurah}',
+      title: '${detail.surah.name} • الآية ${ayah.numberInSurah}',
     );
   }
 
-  void _toggleBookmark(Ayah ayah, SurahDetail detail, bool isBookmarked) {
+  void _nextAyah(SurahDetail detail) {
+    final int total = detail.ayahs.length;
+    if (_selectedAyah >= total) {
+      return;
+    }
+    setState(() {
+      _selectedAyah += 1;
+      final int index = _selectedAyah - 1;
+      if (index >= _startIndex + _visibleCount) {
+        _visibleCount = math.min(index - _startIndex + 5, total - _startIndex);
+      }
+    });
+    _saveLastRead();
+  }
+
+  bool _isBookmarked(List<Bookmark> bookmarks, int ayahNumber) {
+    return bookmarks.any(
+      (Bookmark bookmark) =>
+          bookmark.surahNumber == widget.surahNumber &&
+          bookmark.ayahNumber == ayahNumber,
+    );
+  }
+
+  void _toggleBookmark(SurahDetail detail, List<Bookmark> bookmarks) {
+    final Ayah? ayah = _selectedIn(detail);
+    if (ayah == null) {
+      return;
+    }
+    final bool wasSaved = _isBookmarked(bookmarks, ayah.numberInSurah);
     ref.read(bookmarksProvider.notifier).toggle(
           Bookmark(
             surahNumber: detail.surah.number,
@@ -149,15 +186,90 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
       SnackBar(
         duration: const Duration(seconds: 2),
         content: Text(
-          isBookmarked ? 'الآية اتشالت من المحفوظات' : 'الآية اتحفظت في المحفوظات',
+          wasSaved ? 'الآية اتشالت من المحفوظات' : 'الآية اتحفظت في المحفوظات',
         ),
       ),
     );
   }
 
+  Future<void> _showTafsir(SurahDetail detail) async {
+    final int ayahNumber = _selectedAyah;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (BuildContext sheetContext) {
+        return _TafsirSheet(
+          surahNumber: detail.surah.number,
+          surahName: detail.surah.name,
+          ayahNumber: ayahNumber,
+          api: ref.read(quranApiProvider),
+        );
+      },
+    );
+  }
+
+  void _showMore(SurahDetail detail, List<Bookmark> bookmarks) {
+    final Ayah? ayah = _selectedIn(detail);
+    if (ayah == null) {
+      return;
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (BuildContext sheetContext) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              ListTile(
+                leading: const Icon(Icons.copy_rounded),
+                title: const Text('نسخ الآية'),
+                onTap: () {
+                  Clipboard.setData(
+                    ClipboardData(text: '${ayah.text}\n(${detail.surah.name} - ${ayah.numberInSurah})'),
+                  );
+                  Navigator.of(sheetContext).pop();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('الآية اتنسخت')),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.play_circle_outline_rounded),
+                title: const Text('تشغيل من الآية دي'),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _playSelected(detail, ref.read(audioControllerProvider));
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.bookmark_border_rounded),
+                title: Text(
+                  _isBookmarked(bookmarks, ayah.numberInSurah)
+                      ? 'شيل من المحفوظات'
+                      : 'احفظ الآية',
+                ),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _toggleBookmark(detail, bookmarks);
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final AsyncValue<SurahDetail> detailAsync =
         ref.watch(surahDetailProvider(_request));
     final SettingsState settings = ref.watch(settingsProvider);
@@ -166,48 +278,70 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
     final Surah? surah = detailAsync.valueOrNull?.surah ?? widget.initialSurah;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text(
-              surah?.name ?? 'السورة',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700),
+      body: Column(
+        children: <Widget>[
+          GreenHeader(
+            title: surah?.name ?? 'السورة',
+            subtitle: surah == null
+                ? null
+                : '${surah.numberOfAyahs} آية • ${surah.revelationLabel}',
+            compact: true,
+            leading: IconButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+              tooltip: 'رجوع',
+              icon: const Icon(Icons.arrow_forward_rounded, size: 22),
             ),
-            if (surah != null)
-              Text(
-                '${surah.numberOfAyahs} آية • ${surah.revelationLabel}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+            trailing: IconButton(
+              onPressed: () {
+                final SurahDetail? detail = detailAsync.valueOrNull;
+                if (detail != null) {
+                  _toggleBookmark(detail, bookmarks);
+                }
+              },
+              tooltip: 'حفظ',
+              icon: const Icon(Icons.bookmark_border_rounded, size: 22),
+            ),
+          ),
+          Expanded(
+            child: detailAsync.when(
+              loading: () => const LoadingView(message: 'بيتم تحميل الآيات...'),
+              error: (Object error, StackTrace stackTrace) => ErrorView(
+                message: error is ApiFailure
+                    ? error.message
+                    : 'مش قادر يحمّل السورة. جرّب تاني.',
+                onRetry: () => ref.invalidate(surahDetailProvider(_request)),
               ),
-          ],
-        ),
-      ),
-      body: detailAsync.when(
-        loading: () => const LoadingView(message: 'بيتم تحميل الآيات...'),
-        error: (Object error, StackTrace stackTrace) => ErrorView(
-          message: error is ApiFailure
-              ? error.message
-              : 'مش قادر يحمّل السورة. جرّب تاني.',
-          onRetry: () => ref.invalidate(surahDetailProvider(_request)),
-        ),
-        data: (SurahDetail detail) => _buildContent(
-          detail: detail,
-          settings: settings,
-          bookmarks: bookmarks,
-          audio: audio,
-        ),
+              data: (SurahDetail detail) => Column(
+                children: <Widget>[
+                  Expanded(
+                    child: _buildPage(
+                      detail: detail,
+                      settings: settings,
+                      bookmarks: bookmarks,
+                      audio: audio,
+                    ),
+                  ),
+                  _AudioPlayer(
+                    audio: audio,
+                    onToggle: () => _playSelected(detail, audio),
+                  ),
+                  _ReaderToolbar(
+                    isBookmarked: _isBookmarked(bookmarks, _selectedAyah),
+                    onMore: () => _showMore(detail, bookmarks),
+                    onSave: () => _toggleBookmark(detail, bookmarks),
+                    onNext: () => _nextAyah(detail),
+                    onTafsir: () => _showTafsir(detail),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildContent({
+  Widget _buildPage({
     required SurahDetail detail,
     required SettingsState settings,
     required List<Bookmark> bookmarks,
@@ -220,159 +354,475 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
         detail.ayahs.sublist(start, start + visible).toList(growable: false);
     final bool canLoadMore = start + visible < total;
     final bool canLoadPrevious = start > 0;
-    final bool hasAudio = audio.currentUrl != null;
-    final int ayahOffset = 1 + (canLoadPrevious ? 1 : 0);
+    final int offset = 1 + (canLoadPrevious ? 1 : 0);
 
-    return Stack(
-      children: <Widget>[
-        ListView.builder(
-          controller: _scrollController,
-          padding: EdgeInsets.fromLTRB(16, 12, 16, hasAudio ? 108 : 24),
-          itemCount:
-              ayahOffset + ayahs.length + (canLoadMore ? 1 : 0),
-          itemBuilder: (BuildContext context, int index) {
-            if (index == 0) {
-              return _SurahHeader(
-                detail: detail,
-                firstAyahNumber: ayahs.isEmpty ? 1 : ayahs.first.numberInSurah,
-                lastAyahNumber: ayahs.isEmpty ? 1 : ayahs.last.numberInSurah,
-                loadedCount: start + visible,
-              );
-            }
-            if (canLoadPrevious && index == 1) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: OutlinedButton.icon(
-                  onPressed: _loadPrevious,
-                  icon: const Icon(Icons.expand_less_rounded),
-                  label: Text('تحميل الآيات اللي قبل ($start آية)'),
-                ),
-              );
-            }
-            if (index == ayahOffset + ayahs.length) {
-              return const Padding(
-                padding: EdgeInsets.symmetric(vertical: 18),
-                child: Center(
-                  child: SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2.4),
-                  ),
-                ),
-              );
-            }
-            final Ayah ayah = ayahs[index - ayahOffset];
-            final bool isBookmarked = bookmarks.any(
-              (Bookmark bookmark) =>
-                  bookmark.surahNumber == detail.surah.number &&
-                  bookmark.ayahNumber == ayah.numberInSurah,
-            );
-            final bool isCurrent = audio.isCurrentUrl(ayah.audioUrl);
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: AyahCard(
-                ayah: ayah,
-                fontScale: settings.fontScale,
-                isBookmarked: isBookmarked,
-                isPlaying: isCurrent && audio.isPlaying,
-                isLoadingAudio: isCurrent && audio.isLoading,
-                highlighted: widget.initialAyahNumber == ayah.numberInSurah,
-                onPlay: () => _playAyah(ayah, detail, audio),
-                onToggleBookmark: () =>
-                    _toggleBookmark(ayah, detail, isBookmarked),
-              ),
-            );
-          },
-        ),
-        if (hasAudio)
-          Positioned(
-            left: 12,
-            right: 12,
-            bottom: 12,
-            child: AudioBar(
-              title: audio.currentTitle,
-              isPlaying: audio.isPlaying,
-              isLoading: audio.isLoading,
-              error: audio.error,
-              onToggle: () {
-                final String? url = audio.currentUrl;
-                if (url == null) {
-                  return;
-                }
-                audio.toggle(url: url, title: audio.currentTitle);
-              },
-              onClose: audio.stop,
+    return ListView.builder(
+      controller: _scrollController,
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      itemCount: offset + ayahs.length + (canLoadMore ? 1 : 0),
+      itemBuilder: (BuildContext context, int index) {
+        if (index == 0) {
+          return _BasmalaCard(detail: detail);
+        }
+        if (canLoadPrevious && index == 1) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: OutlinedButton.icon(
+              onPressed: _loadPrevious,
+              icon: const Icon(Icons.expand_less_rounded),
+              label: Text('تحميل الآيات اللي قبل ($start آية)'),
             ),
+          );
+        }
+        if (index == offset + ayahs.length) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 18),
+            child: Center(
+              child: SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2.4),
+              ),
+            ),
+          );
+        }
+        final Ayah ayah = ayahs[index - offset];
+        final bool isSelected = ayah.numberInSurah == _selectedAyah;
+        final bool isCurrent = audio.isCurrentUrl(ayah.audioUrl);
+        return _AyahRow(
+          ayah: ayah,
+          fontScale: settings.fontScale,
+          selected: isSelected,
+          playing: isCurrent && audio.isPlaying,
+          bookmarked: bookmarks.any(
+            (Bookmark bookmark) =>
+                bookmark.surahNumber == detail.surah.number &&
+                bookmark.ayahNumber == ayah.numberInSurah,
           ),
-      ],
+          onTap: () {
+            setState(() => _selectedAyah = ayah.numberInSurah);
+            _saveLastRead();
+          },
+        );
+      },
     );
   }
 }
 
-class _SurahHeader extends StatelessWidget {
-  const _SurahHeader({
-    required this.detail,
-    required this.firstAyahNumber,
-    required this.lastAyahNumber,
-    required this.loadedCount,
-  });
+class _BasmalaCard extends StatelessWidget {
+  const _BasmalaCard({required this.detail});
 
   final SurahDetail detail;
-  final int firstAyahNumber;
-  final int lastAyahNumber;
-  final int loadedCount;
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final int total = detail.ayahs.length;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.primary.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: theme.colorScheme.primary.withValues(alpha: 0.16),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: ArabesqueFrame(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+        child: Column(
+          children: <Widget>[
+            Text(
+              'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+              textAlign: TextAlign.center,
+              style: AppTheme.quranStyle(
+                fontScale: 1,
+                color: AppColors.gold,
+                baseSize: 23,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const GoldDivider(width: 150),
+            const SizedBox(height: 8),
+            Text(
+              detail.reciterName.isEmpty
+                  ? 'تلاوة: ${detail.surah.englishName}'
+                  : 'تلاوة: ${detail.reciterName}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'Tajawal',
+                fontSize: 11.5,
+                color: AppColors.inkSoft,
+              ),
+            ),
+          ],
         ),
       ),
-      child: Column(
+    );
+  }
+}
+
+class _AyahRow extends StatelessWidget {
+  const _AyahRow({
+    required this.ayah,
+    required this.fontScale,
+    required this.selected,
+    required this.playing,
+    required this.bookmarked,
+    required this.onTap,
+  });
+
+  final Ayah ayah;
+  final double fontScale;
+  final bool selected;
+  final bool playing;
+  final bool bookmarked;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: selected ? AppColors.greenSoft : AppColors.creamCard,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(18),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: selected ? AppColors.green : AppColors.line,
+                width: selected ? 1.4 : 1,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    AyahMedallion(number: '${ayah.numberInSurah}'),
+                    const Spacer(),
+                    if (playing)
+                      const Padding(
+                        padding: EdgeInsets.only(left: 4),
+                        child: Icon(Icons.graphic_eq_rounded,
+                            size: 16, color: AppColors.green),
+                      ),
+                    if (bookmarked)
+                      const Icon(Icons.bookmark_rounded,
+                          size: 16, color: AppColors.gold),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  ayah.text,
+                  textAlign: TextAlign.start,
+                  style: AppTheme.quranStyle(
+                    fontScale: fontScale,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AudioPlayer extends StatelessWidget {
+  const _AudioPlayer({required this.audio, required this.onToggle});
+
+  final AudioController audio;
+  final VoidCallback onToggle;
+
+  String _fmt(Duration duration) {
+    final int minutes = duration.inMinutes;
+    final int seconds = duration.inSeconds.remainder(60);
+    return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: AppColors.creamCard,
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
+      child: Row(
         children: <Widget>[
-          Text(
-            detail.surah.name,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: theme.colorScheme.primary,
+          InkWell(
+            onTap: onToggle,
+            borderRadius: BorderRadius.circular(24),
+            child: Container(
+              width: 42,
+              height: 42,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                color: AppColors.greenDeep,
+                shape: BoxShape.circle,
+              ),
+              child: audio.isLoading
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.goldSoft,
+                      ),
+                    )
+                  : Icon(
+                      audio.isPlaying
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded,
+                      color: AppColors.goldSoft,
+                    ),
             ),
           ),
-          const SizedBox(height: 6),
-          Text(
-            '${detail.surah.revelationLabel} • ${detail.surah.numberOfAyahs} آية'
-            '${detail.reciterName.isEmpty ? '' : ' • ${detail.reciterName}'}',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+          const SizedBox(width: 8),
+          Expanded(
+            child: StreamBuilder<Duration>(
+              stream: audio.positionStream,
+              builder: (BuildContext context, AsyncSnapshot<Duration> snapshot) {
+                return StreamBuilder<Duration?>(
+                  stream: audio.durationStream,
+                  builder: (BuildContext context,
+                      AsyncSnapshot<Duration?> durationSnapshot) {
+                    final Duration position = snapshot.data ?? Duration.zero;
+                    final Duration duration =
+                        durationSnapshot.data ?? Duration.zero;
+                    final double max =
+                        duration.inMilliseconds.toDouble().clamp(1.0, 1e9);
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        SliderTheme(
+                          data: SliderTheme.of(context).copyWith(
+                            trackHeight: 3,
+                            thumbShape: const RoundSliderThumbShape(
+                              enabledThumbRadius: 6,
+                            ),
+                            overlayShape: const RoundSliderOverlayShape(
+                              overlayRadius: 12,
+                            ),
+                          ),
+                          child: Slider(
+                            value: position.inMilliseconds
+                                .toDouble()
+                                .clamp(0.0, max),
+                            max: max,
+                            activeColor: AppColors.green,
+                            inactiveColor: AppColors.greenSoft,
+                            onChanged: duration == Duration.zero
+                                ? null
+                                : (double value) => audio.seek(
+                                      Duration(milliseconds: value.round()),
+                                    ),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: <Widget>[
+                              Text(
+                                _fmt(position),
+                                style: const TextStyle(
+                                  fontFamily: 'Tajawal',
+                                  fontSize: 10.5,
+                                  color: AppColors.inkSoft,
+                                ),
+                              ),
+                              Text(
+                                '-${_fmt(duration - position)}',
+                                style: const TextStyle(
+                                  fontFamily: 'Tajawal',
+                                  fontSize: 10.5,
+                                  color: AppColors.inkSoft,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                );
+              },
             ),
           ),
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: total == 0 ? 0 : loadedCount / total,
-              minHeight: 6,
-              backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.12),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'المعروض من الآية $firstAyahNumber إلى $lastAyahNumber '
-            'من إجمالي $total',
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+          IconButton(
+            onPressed: audio.toggleLoop,
+            tooltip: 'تكرار',
+            icon: Icon(
+              Icons.repeat_one_rounded,
+              size: 20,
+              color: audio.isLooping ? AppColors.green : AppColors.inkSoft,
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ReaderToolbar extends StatelessWidget {
+  const _ReaderToolbar({
+    required this.isBookmarked,
+    required this.onMore,
+    required this.onSave,
+    required this.onNext,
+    required this.onTafsir,
+  });
+
+  final bool isBookmarked;
+  final VoidCallback onMore;
+  final VoidCallback onSave;
+  final VoidCallback onNext;
+  final VoidCallback onTafsir;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<(IconData, String, VoidCallback)> items =
+        <(IconData, String, VoidCallback)>[
+      (Icons.more_horiz_rounded, 'المزيد', onMore),
+      (
+        isBookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+        'حفظ',
+        onSave,
+      ),
+      (Icons.arrow_back_rounded, 'الآية التالية', onNext),
+      (Icons.menu_book_outlined, 'تفسير', onTafsir),
+    ];
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: <Color>[AppColors.greenDeep, AppColors.green],
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: <Widget>[
+            for (final (IconData icon, String label, VoidCallback onTap) item
+                in items)
+              Expanded(
+                child: InkWell(
+                  onTap: item.$3,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Column(
+                      children: <Widget>[
+                        Icon(item.$1, size: 19, color: AppColors.goldSoft),
+                        const SizedBox(height: 3),
+                        Text(
+                          item.$2,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: 'Tajawal',
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.cream,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TafsirSheet extends StatefulWidget {
+  const _TafsirSheet({
+    required this.surahNumber,
+    required this.surahName,
+    required this.ayahNumber,
+    required this.api,
+  });
+
+  final int surahNumber;
+  final String surahName;
+  final int ayahNumber;
+  final QuranApiService api;
+
+  @override
+  State<_TafsirSheet> createState() => _TafsirSheetState();
+}
+
+class _TafsirSheetState extends State<_TafsirSheet> {
+  late Future<String> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = widget.api.fetchTafsir(
+      surahNumber: widget.surahNumber,
+      ayahNumber: widget.ayahNumber,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Center(
+              child: Text(
+                'تفسير ${widget.surahName} • الآية ${widget.ayahNumber}',
+                style: const TextStyle(
+                  fontFamily: 'ArefRuqaa',
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.greenDeep,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Center(child: GoldDivider(width: 140)),
+            const SizedBox(height: 12),
+            Flexible(
+              child: FutureBuilder<String>(
+                future: _future,
+                builder: (BuildContext context,
+                    AsyncSnapshot<String> snapshot) {
+                  if (snapshot.connectionState != ConnectionState.done) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 26),
+                      child: Center(child: CircularProgressIndicator()),
+                    );
+                  }
+                  if (snapshot.hasError) {
+                    final Object error = snapshot.error!;
+                    return InlineError(
+                      message: error is ApiFailure
+                          ? error.message
+                          : 'مش قادر يجيب التفسير.',
+                      onRetry: () => setState(() {
+                        _future = widget.api.fetchTafsir(
+                          surahNumber: widget.surahNumber,
+                          ayahNumber: widget.ayahNumber,
+                        );
+                      }),
+                    );
+                  }
+                  return SingleChildScrollView(
+                    child: Text(
+                      snapshot.data ?? '',
+                      style: const TextStyle(
+                        fontFamily: 'Tajawal',
+                        fontSize: 15,
+                        height: 1.9,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

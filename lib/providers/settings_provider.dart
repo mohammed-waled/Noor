@@ -11,24 +11,32 @@ class SettingsState {
     required this.fontScale,
     required this.reciterId,
     required this.reciterName,
+    required this.city,
+    required this.country,
   });
 
   final ThemeMode themeMode;
   final double fontScale;
   final String reciterId;
   final String reciterName;
+  final String city;
+  final String country;
 
   SettingsState copyWith({
     ThemeMode? themeMode,
     double? fontScale,
     String? reciterId,
     String? reciterName,
+    String? city,
+    String? country,
   }) {
     return SettingsState(
       themeMode: themeMode ?? this.themeMode,
       fontScale: fontScale ?? this.fontScale,
       reciterId: reciterId ?? this.reciterId,
       reciterName: reciterName ?? this.reciterName,
+      city: city ?? this.city,
+      country: country ?? this.country,
     );
   }
 }
@@ -41,6 +49,8 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
             fontScale: _prefs.fontScale,
             reciterId: _prefs.reciterId,
             reciterName: _prefs.reciterName,
+            city: _prefs.city,
+            country: _prefs.country,
           ),
         );
 
@@ -83,6 +93,14 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     }
     state = state.copyWith(fontScale: clamped);
     await _prefs.setFontScale(clamped);
+  }
+
+  Future<void> setCity({required String city, required String country}) async {
+    if (state.city == city && state.country == country) {
+      return;
+    }
+    state = state.copyWith(city: city, country: country);
+    await _prefs.setCity(city: city, country: country);
   }
 
   Future<void> setReciter({required String id, required String name}) async {

@@ -2,9 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/audio_edition.dart';
+import '../models/prayer_times.dart';
 import '../models/surah.dart';
 import '../models/surah_detail.dart';
 import 'app_providers.dart';
+import 'settings_provider.dart';
 
 /// مفتاح طلب السورة: رقمها + القارئ، عشان كل قارئ ليه كاش لوحده.
 @immutable
@@ -41,3 +43,17 @@ final FutureProviderFamily<SurahDetail, SurahRequest> surahDetailProvider =
       .watch(quranApiProvider)
       .fetchSurah(request.surahNumber, reciterId: request.reciterId),
 );
+
+/// مواقيت الصلاة لمدينة المستخدم؛ بترجع null بهدوء لو الخدمة مش متاحة.
+final FutureProvider<PrayerTimes?> prayerTimesProvider =
+    FutureProvider<PrayerTimes?>((Ref ref) async {
+  final SettingsState settings = ref.watch(settingsProvider);
+  try {
+    return await ref.watch(prayerTimesServiceProvider).fetchByCity(
+          city: settings.city,
+          country: settings.country,
+        );
+  } catch (_) {
+    return null;
+  }
+});

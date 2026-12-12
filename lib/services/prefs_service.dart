@@ -18,6 +18,8 @@ class PrefsService {
   static const String _kReciterName = 'noor.reciter_name';
   static const String _kBookmarks = 'noor.bookmarks';
   static const String _kLastRead = 'noor.last_read';
+  static const String _kCity = 'noor.city';
+  static const String _kCountry = 'noor.country';
 
   bool get onboardingDone => _prefs.getBool(_kOnboardingDone) ?? false;
 
@@ -41,6 +43,15 @@ class PrefsService {
   Future<void> setReciter({required String id, required String name}) async {
     await _prefs.setString(_kReciterId, id);
     await _prefs.setString(_kReciterName, name);
+  }
+
+  String get city => _prefs.getString(_kCity) ?? 'كفر الشيخ';
+
+  String get country => _prefs.getString(_kCountry) ?? 'Egypt';
+
+  Future<void> setCity({required String city, required String country}) async {
+    await _prefs.setString(_kCity, city);
+    await _prefs.setString(_kCountry, country);
   }
 
   List<Bookmark> loadBookmarks() {

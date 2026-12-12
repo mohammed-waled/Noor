@@ -29,6 +29,23 @@ class AudioController extends ChangeNotifier {
 
   bool isCurrentUrl(String? url) => url != null && _currentUrl == url;
 
+  Stream<Duration> get positionStream => _player.positionStream;
+
+  Stream<Duration?> get durationStream => _player.durationStream;
+
+  Duration get position => _player.position;
+
+  Duration get duration => _player.duration ?? Duration.zero;
+
+  bool get isLooping => _player.loopMode == LoopMode.one;
+
+  Future<void> seek(Duration position) => _player.seek(position);
+
+  Future<void> toggleLoop() async {
+    await _player.setLoopMode(isLooping ? LoopMode.off : LoopMode.one);
+    notifyListeners();
+  }
+
   Future<void> toggle({required String url, required String title}) async {
     if (_currentUrl == url) {
       if (_isPlaying) {
