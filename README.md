@@ -88,6 +88,12 @@ flutter build apk --release --split-per-abi
 
 والـAPK بيتبني كمان أوتوماتيك على GitHub Actions (`.github/workflows/build-apk.yml`) مع كل push على `main`، والملف بيتطلع كـartifact اسمه `noor-apk`.
 
+## الهوية والأيقونة
+
+- الهوية: أخضر `#123D2B`، كريمي `#F5EBDD`، ذهبي `#C6A568`، سيدج `#DCE5D7`.
+- الخطوط: Aref Ruqaa للشعار والعناوين، Tajawal للواجهة، Amiri للمصحف.
+- أيقونة التطبيق: مصحف داخل محراب بخط «نور»، في `mipmap-*` بكل الكثافات + `mipmap-anydpi-v26/ic_launcher.xml` كـadaptive icon (foreground = الرمز، background = `#123D2B`).
+
 ## الترخيص والفضل
 
 - بيانات القرآن والتلاوات: [alquran.cloud](https://alquran.cloud/api).
