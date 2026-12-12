@@ -71,6 +71,17 @@ class AudioController extends ChangeNotifier {
 
   Future<void> seek(Duration position) => _player.seek(position);
 
+  Future<void> pause() async {
+    await _player.pause();
+  }
+
+  Future<void> resume() async {
+    if (_currentUrl == null) {
+      return;
+    }
+    unawaited(_player.play());
+  }
+
   Future<void> toggleLoop() async {
     await _player.setLoopMode(isLooping ? LoopMode.off : LoopMode.one);
     notifyListeners();

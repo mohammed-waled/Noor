@@ -166,6 +166,21 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
     );
   }
 
+  Future<void> _togglePlayback(
+    SurahDetail detail,
+    AudioController audio,
+  ) async {
+    if (audio.isPlaying) {
+      await audio.pause();
+      return;
+    }
+    if (audio.currentUrl != null) {
+      await audio.resume();
+      return;
+    }
+    _playSelected(detail, audio);
+  }
+
   void _nextAyah(SurahDetail detail) {
     final int total = detail.ayahs.length;
     if (_selectedAyah >= total) {
@@ -358,7 +373,7 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
                   ),
                   _AudioPlayer(
                     audio: audio,
-                    onToggle: () => _playSelected(detail, audio),
+                    onToggle: () => _togglePlayback(detail, audio),
                   ),
                   _ReaderToolbar(
                     isBookmarked: _isBookmarked(bookmarks, _selectedAyah),
