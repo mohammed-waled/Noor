@@ -8,6 +8,7 @@ import '../../screens/bookmarks/bookmarks_screen.dart';
 import '../../screens/home/home_screen.dart';
 import '../../screens/onboarding/onboarding_screen.dart';
 import '../../screens/reader/surah_reader_screen.dart';
+import '../../screens/search/ayah_search_screen.dart';
 import '../../screens/settings/settings_screen.dart';
 import '../../screens/surahs/surahs_screen.dart';
 import '../constants/app_routes.dart';
@@ -64,6 +65,12 @@ GoRouter buildAppRouter(Ref ref) {
             initialAyahNumber: ayahNumber,
           );
         },
+      ),
+      GoRoute(
+        path: AppRoutes.search,
+        name: 'search',
+        builder: (BuildContext context, GoRouterState state) =>
+            const AyahSearchScreen(),
       ),
       GoRoute(
         path: AppRoutes.bookmarks,

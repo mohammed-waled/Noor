@@ -127,8 +127,8 @@ class _SurahsScreenState extends ConsumerState<SurahsScreen> {
               icon: const Icon(Icons.arrow_forward_rounded, size: 22),
             ),
             trailing: IconButton(
-              onPressed: () => _searchFocus.requestFocus(),
-              tooltip: 'بحث',
+              onPressed: () => context.push(AppRoutes.search),
+              tooltip: 'بحث في الآيات',
               icon: const Icon(Icons.search_rounded, size: 22),
             ),
           ),

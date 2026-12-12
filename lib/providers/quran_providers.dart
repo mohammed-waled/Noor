@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/audio_edition.dart';
+import '../models/ayah_search_result.dart';
 import '../models/prayer_times.dart';
 import '../models/surah.dart';
 import '../models/surah_detail.dart';
@@ -57,3 +58,9 @@ final FutureProvider<PrayerTimes?> prayerTimesProvider =
     return null;
   }
 });
+
+/// نتائج البحث في نص المصحف.
+final FutureProviderFamily<List<AyahSearchResult>, String> ayahSearchProvider =
+    FutureProvider.family<List<AyahSearchResult>, String>(
+  (Ref ref, String query) => ref.watch(quranApiProvider).searchAyahs(query),
+);

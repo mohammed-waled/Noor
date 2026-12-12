@@ -157,9 +157,9 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ),
                     _QuickTile(
-                      icon: Icons.tune_rounded,
-                      label: 'الإعدادات',
-                      onTap: () => context.go(AppRoutes.settings),
+                      icon: Icons.search_rounded,
+                      label: 'بحث في الآيات',
+                      onTap: () => context.push(AppRoutes.search),
                     ),
                   ],
                 ),

@@ -6,6 +6,7 @@ class AppRoutes {
   static const String home = '/home';
   static const String surahs = '/surahs';
   static const String reader = '/surahs/:number';
+  static const String search = '/search';
   static const String bookmarks = '/bookmarks';
   static const String settings = '/settings';
 

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../models/api_failure.dart';
 import '../models/audio_edition.dart';
+import '../models/ayah_search_result.dart';
 import '../models/surah.dart';
 import '../models/surah_detail.dart';
 
@@ -108,6 +109,27 @@ class QuranApiService {
       );
     }
     return detail;
+  }
+
+  /// بحث في نص المصحف كله عن كلمة أو جزء من آية.
+  Future<List<AyahSearchResult>> searchAyahs(String query) async {
+    final String encoded = Uri.encodeComponent(query.trim());
+    final Object? data = await _getData('/search/$encoded/all/ar');
+    if (data is! Map<String, dynamic>) {
+      throw const ApiFailure(
+        ApiFailureKind.badResponse,
+        'رد غير متوقع من السيرفر في البحث.',
+      );
+    }
+    final Object? matches = data['matches'];
+    if (matches is! List) {
+      return const <AyahSearchResult>[];
+    }
+    return matches
+        .whereType<Map<String, dynamic>>()
+        .map(AyahSearchResult.fromJson)
+        .where((AyahSearchResult item) => item.surahNumber > 0)
+        .toList(growable: false);
   }
 
   Future<Object?> _getData(
