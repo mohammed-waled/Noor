@@ -1,0 +1,43 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../models/audio_edition.dart';
+import '../models/surah.dart';
+import '../models/surah_detail.dart';
+import 'app_providers.dart';
+
+/// مفتاح طلب السورة: رقمها + القارئ، عشان كل قارئ ليه كاش لوحده.
+@immutable
+class SurahRequest {
+  const SurahRequest({required this.surahNumber, required this.reciterId});
+
+  final int surahNumber;
+  final String reciterId;
+
+  @override
+  bool operator ==(Object other) {
+    return other is SurahRequest &&
+        other.surahNumber == surahNumber &&
+        other.reciterId == reciterId;
+  }
+
+  @override
+  int get hashCode => Object.hash(surahNumber, reciterId);
+}
+
+final FutureProvider<List<Surah>> surahsProvider =
+    FutureProvider<List<Surah>>(
+  (Ref ref) => ref.watch(quranApiProvider).fetchSurahs(),
+);
+
+final FutureProvider<List<AudioEdition>> audioEditionsProvider =
+    FutureProvider<List<AudioEdition>>(
+  (Ref ref) => ref.watch(quranApiProvider).fetchAudioEditions(),
+);
+
+final FutureProviderFamily<SurahDetail, SurahRequest> surahDetailProvider =
+    FutureProvider.family<SurahDetail, SurahRequest>(
+  (Ref ref, SurahRequest request) => ref
+      .watch(quranApiProvider)
+      .fetchSurah(request.surahNumber, reciterId: request.reciterId),
+);
