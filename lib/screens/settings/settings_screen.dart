@@ -121,7 +121,6 @@ class SettingsScreen extends ConsumerWidget {
                             style: TextStyle(
                               fontFamily: 'Tajawal',
                               fontSize: 13,
-                              color: AppColors.inkSoft,
                             ),
                           ),
                           Expanded(
@@ -142,7 +141,6 @@ class SettingsScreen extends ConsumerWidget {
                               fontFamily: 'Tajawal',
                               fontSize: 20,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.greenDeep,
                             ),
                           ),
                         ],
@@ -154,7 +152,6 @@ class SettingsScreen extends ConsumerWidget {
                           fontFamily: 'Amiri',
                           fontSize: 19 * settings.fontScale,
                           height: 1.9,
-                          color: AppColors.ink,
                         ),
                       ),
                     ],
@@ -190,7 +187,6 @@ class SettingsScreen extends ConsumerWidget {
                             child: Icon(
                               Icons.record_voice_over_rounded,
                               size: 18,
-                              color: AppColors.greenDeep,
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -213,7 +209,6 @@ class SettingsScreen extends ConsumerWidget {
                                         style: const TextStyle(
                                           fontFamily: 'Tajawal',
                                           fontSize: 14,
-                                          color: AppColors.ink,
                                         ),
                                       ),
                                     ),
@@ -263,7 +258,6 @@ class SettingsScreen extends ConsumerWidget {
                                     style: const TextStyle(
                                       fontFamily: 'Tajawal',
                                       fontSize: 14,
-                                      color: AppColors.ink,
                                     ),
                                   ),
                                 ),
@@ -394,7 +388,6 @@ class _SettingsCard extends StatelessWidget {
                   fontFamily: 'Tajawal',
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.ink,
                 ),
               ),
               const SizedBox(height: 10),

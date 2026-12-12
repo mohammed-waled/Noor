@@ -277,7 +277,6 @@ class _SurahRow extends StatelessWidget {
                         fontFamily: 'Tajawal',
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.greenDeep,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -288,7 +287,6 @@ class _SurahRow extends StatelessWidget {
                       style: const TextStyle(
                         fontFamily: 'Tajawal',
                         fontSize: 11.5,
-                        color: AppColors.inkSoft,
                       ),
                     ),
                   ],

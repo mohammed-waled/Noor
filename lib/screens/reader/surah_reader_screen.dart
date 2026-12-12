@@ -418,8 +418,13 @@ class _BasmalaCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: ArabesqueFrame(
+      child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.gold.withValues(alpha: 0.45)),
+        ),
         child: Column(
           children: <Widget>[
             Text(
@@ -427,7 +432,7 @@ class _BasmalaCard extends StatelessWidget {
               textAlign: TextAlign.center,
               style: AppTheme.quranStyle(
                 fontScale: 1,
-                color: AppColors.gold,
+                color: Theme.of(context).colorScheme.primary,
                 baseSize: 23,
               ),
             ),
@@ -442,7 +447,6 @@ class _BasmalaCard extends StatelessWidget {
               style: const TextStyle(
                 fontFamily: 'Tajawal',
                 fontSize: 11.5,
-                color: AppColors.inkSoft,
               ),
             ),
           ],
@@ -474,18 +478,21 @@ class _AyahRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: selected ? AppColors.greenSoft : AppColors.creamCard,
-        borderRadius: BorderRadius.circular(18),
+        color: selected
+            ? AppColors.greenSoft.withValues(alpha: 0.65)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(14),
           child: Container(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
+            padding: const EdgeInsets.fromLTRB(6, 8, 6, 12),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: selected ? AppColors.green : AppColors.line,
-                width: selected ? 1.4 : 1,
+              borderRadius: BorderRadius.circular(14),
+              border: Border(
+                bottom: BorderSide(
+                  color: AppColors.line.withValues(alpha: 0.7),
+                ),
               ),
             ),
             child: Column(
@@ -512,7 +519,6 @@ class _AyahRow extends StatelessWidget {
                   textAlign: TextAlign.start,
                   style: AppTheme.quranStyle(
                     fontScale: fontScale,
-                    color: AppColors.ink,
                   ),
                 ),
               ],
@@ -551,7 +557,6 @@ class _AudioPlayer extends StatelessWidget {
               height: 42,
               alignment: Alignment.center,
               decoration: const BoxDecoration(
-                color: AppColors.greenDeep,
                 shape: BoxShape.circle,
               ),
               child: audio.isLoading
@@ -622,7 +627,6 @@ class _AudioPlayer extends StatelessWidget {
                                 style: const TextStyle(
                                   fontFamily: 'Tajawal',
                                   fontSize: 10.5,
-                                  color: AppColors.inkSoft,
                                 ),
                               ),
                               Text(
@@ -630,7 +634,6 @@ class _AudioPlayer extends StatelessWidget {
                                 style: const TextStyle(
                                   fontFamily: 'Tajawal',
                                   fontSize: 10.5,
-                                  color: AppColors.inkSoft,
                                 ),
                               ),
                             ],
@@ -775,7 +778,6 @@ class _TafsirSheetState extends State<_TafsirSheet> {
                   fontFamily: 'ArefRuqaa',
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.greenDeep,
                 ),
               ),
             ),
@@ -814,7 +816,6 @@ class _TafsirSheetState extends State<_TafsirSheet> {
                         fontFamily: 'Tajawal',
                         fontSize: 15,
                         height: 1.9,
-                        color: AppColors.ink,
                       ),
                     ),
                   );

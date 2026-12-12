@@ -109,7 +109,6 @@ class _BookmarkCard extends StatelessWidget {
                         fontFamily: 'Tajawal',
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.greenDeep,
                       ),
                     ),
                   ),
@@ -121,7 +120,6 @@ class _BookmarkCard extends StatelessWidget {
                       child: Icon(
                         Icons.delete_outline_rounded,
                         size: 17,
-                        color: AppColors.inkSoft,
                       ),
                     ),
                   ),
@@ -132,38 +130,19 @@ class _BookmarkCard extends StatelessWidget {
                 style: const TextStyle(
                   fontFamily: 'Tajawal',
                   fontSize: 11.5,
-                  color: AppColors.inkSoft,
                 ),
               ),
               const SizedBox(height: 6),
               Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.asset(
-                        'assets/images/quran_book.png',
-                        width: 46,
-                        height: 46,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        bookmark.text,
-                        maxLines: 4,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontFamily: 'Amiri',
-                          fontSize: 12,
-                          height: 1.7,
-                          color: AppColors.ink,
-                        ),
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  bookmark.text,
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: 'Amiri',
+                    fontSize: 13,
+                    height: 1.8,
+                  ),
                 ),
               ),
               const SizedBox(height: 6),
@@ -180,7 +159,6 @@ class _BookmarkCard extends StatelessWidget {
                       style: const TextStyle(
                         fontFamily: 'Tajawal',
                         fontSize: 11,
-                        color: AppColors.inkSoft,
                       ),
                     ),
                   ),

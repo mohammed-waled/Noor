@@ -145,7 +145,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           fontFamily: 'ArefRuqaa',
                           fontSize: 23,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.greenDeep,
                           height: 1.7,
                         ),
                       ),
@@ -275,7 +274,6 @@ class _Label extends StatelessWidget {
             fontFamily: 'Tajawal',
             fontSize: 14.5,
             fontWeight: FontWeight.w700,
-            color: AppColors.greenDeep,
           ),
         ),
       ],
@@ -309,7 +307,7 @@ class _ReciterField extends StatelessWidget {
             radius: 18,
             backgroundColor: AppColors.greenSoft,
             child: Icon(Icons.record_voice_over_rounded,
-                size: 18, color: AppColors.greenDeep),
+                size: 18),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -321,7 +319,6 @@ class _ReciterField extends StatelessWidget {
                 style: const TextStyle(
                   fontFamily: 'Tajawal',
                   fontSize: 14.5,
-                  color: AppColors.ink,
                   fontWeight: FontWeight.w600,
                 ),
                 items: <DropdownMenuItem<String>>[
