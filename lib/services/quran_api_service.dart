@@ -114,7 +114,8 @@ class QuranApiService {
   /// بحث في نص المصحف كله عن كلمة أو جزء من آية.
   Future<List<AyahSearchResult>> searchAyahs(String query) async {
     final String encoded = Uri.encodeComponent(query.trim());
-    final Object? data = await _getData('/search/$encoded/all/ar');
+    final Object? data =
+        await _getData('/search/$encoded/all/quran-uthmani');
     if (data is! Map<String, dynamic>) {
       throw const ApiFailure(
         ApiFailureKind.badResponse,
