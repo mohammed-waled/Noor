@@ -35,6 +35,7 @@ class AudioController extends ChangeNotifier {
   int _queueIndex = 0;
   bool _isContinuous = false;
   bool _advancing = false;
+  int? _currentSurahNumber;
 
   String? get currentUrl => _currentUrl;
 
@@ -47,6 +48,8 @@ class AudioController extends ChangeNotifier {
   String? get error => _error;
 
   bool get isContinuous => _isContinuous;
+
+  int? get currentSurahNumber => _currentSurahNumber;
 
   /// رقم الآية الشغالة (أو آخر آية اتشغلت) في السورة.
   int? get currentAyahNumber =>
@@ -79,6 +82,9 @@ class AudioController extends ChangeNotifier {
     if (_currentUrl == null) {
       return;
     }
+    if (_player.processingState == ProcessingState.completed) {
+      await _player.seek(Duration.zero);
+    }
     unawaited(_player.play());
   }
 
@@ -92,6 +98,7 @@ class AudioController extends ChangeNotifier {
     required String url,
     required String title,
     int? ayahNumber,
+    int? surahNumber,
   }) async {
     if (_currentUrl == url && !_isContinuous) {
       if (_isPlaying) {
@@ -103,7 +110,9 @@ class AudioController extends ChangeNotifier {
     }
     _queue = const <AudioTrack>[];
     _isContinuous = false;
+    _advancing = false;
     _singleAyahNumber = ayahNumber;
+    _currentSurahNumber = surahNumber;
     await _start(url: url, title: title);
   }
 
@@ -111,13 +120,16 @@ class AudioController extends ChangeNotifier {
   Future<void> playContinuous({
     required List<AudioTrack> tracks,
     required int startIndex,
+    int? surahNumber,
   }) async {
     if (tracks.isEmpty) {
       return;
     }
     _queue = tracks;
     _isContinuous = true;
+    _advancing = false;
     _singleAyahNumber = null;
+    _currentSurahNumber = surahNumber;
     _queueIndex = startIndex.clamp(0, tracks.length - 1);
     final AudioTrack track = _queue[_queueIndex];
     await _start(url: track.url, title: track.title);
@@ -127,7 +139,9 @@ class AudioController extends ChangeNotifier {
     await _player.stop();
     _queue = const <AudioTrack>[];
     _isContinuous = false;
+    _advancing = false;
     _singleAyahNumber = null;
+    _currentSurahNumber = null;
     _currentUrl = null;
     _currentTitle = '';
     _isPlaying = false;
@@ -165,6 +179,8 @@ class AudioController extends ChangeNotifier {
         return;
       }
       if (_queueIndex + 1 >= _queue.length) {
+        _isPlaying = false;
+        notifyListeners();
         return;
       }
       _advancing = true;

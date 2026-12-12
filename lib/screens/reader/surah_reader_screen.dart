@@ -18,6 +18,7 @@ import '../../providers/last_read_provider.dart';
 import '../../providers/quran_providers.dart';
 import '../../providers/settings_provider.dart';
 import '../../services/audio_controller.dart';
+import '../../services/playback_policy.dart';
 import '../../services/quran_api_service.dart';
 import '../../widgets/async_states.dart';
 import '../../widgets/green_header.dart';
@@ -156,13 +157,18 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
           break;
         }
       }
-      audio.playContinuous(tracks: tracks, startIndex: startIndex);
+      audio.playContinuous(
+        tracks: tracks,
+        startIndex: startIndex,
+        surahNumber: detail.surah.number,
+      );
       return;
     }
     audio.toggle(
       url: url,
       title: '${detail.surah.name} • الآية ${ayah.numberInSurah}',
       ayahNumber: ayah.numberInSurah,
+      surahNumber: detail.surah.number,
     );
   }
 
@@ -170,15 +176,20 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
     SurahDetail detail,
     AudioController audio,
   ) async {
-    if (audio.isPlaying) {
-      await audio.pause();
-      return;
+    final PlaybackAction action = resolvePlaybackAction(
+      isPlaying: audio.isPlaying,
+      currentSurahNumber: audio.currentSurahNumber,
+      surahNumber: detail.surah.number,
+      hasCurrentAudio: audio.currentUrl != null,
+    );
+    switch (action) {
+      case PlaybackAction.pause:
+        await audio.pause();
+      case PlaybackAction.resume:
+        await audio.resume();
+      case PlaybackAction.startNew:
+        _playSelected(detail, audio);
     }
-    if (audio.currentUrl != null) {
-      await audio.resume();
-      return;
-    }
-    _playSelected(detail, audio);
   }
 
   void _nextAyah(SurahDetail detail) {
