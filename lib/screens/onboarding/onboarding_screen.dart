@@ -135,7 +135,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       ),
                     ],
                   ),
-                  child: Column(
+                  child: DefaultTextStyle.merge(
+                    style: const TextStyle(color: AppColors.ink),
+                    child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       const Text(
@@ -145,6 +147,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           fontFamily: 'ArefRuqaa',
                           fontSize: 23,
                           fontWeight: FontWeight.w700,
+                          color: AppColors.greenDeep,
                           height: 1.7,
                         ),
                       ),
@@ -246,6 +249,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       ),
                     ],
                   ),
+                  ),
                 ),
               ],
             ),
@@ -274,6 +278,7 @@ class _Label extends StatelessWidget {
             fontFamily: 'Tajawal',
             fontSize: 14.5,
             fontWeight: FontWeight.w700,
+            color: AppColors.greenDeep,
           ),
         ),
       ],

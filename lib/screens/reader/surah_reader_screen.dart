@@ -48,6 +48,7 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
   int _startIndex = 0;
   int _visibleCount = _pageSize;
   int _selectedAyah = 1;
+  bool _continuous = false;
 
   @override
   void initState() {
@@ -138,9 +139,30 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
       );
       return;
     }
+    if (_continuous) {
+      final List<AudioTrack> tracks = <AudioTrack>[
+        for (final Ayah item in detail.ayahs)
+          if (item.audioUrl != null)
+            AudioTrack(
+              url: item.audioUrl!,
+              title: '${detail.surah.name} • الآية ${item.numberInSurah}',
+              ayahNumber: item.numberInSurah,
+            ),
+      ];
+      int startIndex = 0;
+      for (int i = 0; i < tracks.length; i++) {
+        if (tracks[i].ayahNumber == ayah.numberInSurah) {
+          startIndex = i;
+          break;
+        }
+      }
+      audio.playContinuous(tracks: tracks, startIndex: startIndex);
+      return;
+    }
     audio.toggle(
       url: url,
       title: '${detail.surah.name} • الآية ${ayah.numberInSurah}',
+      ayahNumber: ayah.numberInSurah,
     );
   }
 
@@ -313,13 +335,26 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
               ),
               data: (SurahDetail detail) => Column(
                 children: <Widget>[
+                  _ModeSwitch(
+                    continuous: _continuous,
+                    onChanged: (bool value) {
+                      setState(() => _continuous = value);
+                      _scrollController.jumpTo(0);
+                    },
+                  ),
                   Expanded(
-                    child: _buildPage(
-                      detail: detail,
-                      settings: settings,
-                      bookmarks: bookmarks,
-                      audio: audio,
-                    ),
+                    child: _continuous
+                        ? _buildContinuous(
+                            detail: detail,
+                            settings: settings,
+                            audio: audio,
+                          )
+                        : _buildPage(
+                            detail: detail,
+                            settings: settings,
+                            bookmarks: bookmarks,
+                            audio: audio,
+                          ),
                   ),
                   _AudioPlayer(
                     audio: audio,
@@ -387,7 +422,8 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
           );
         }
         final Ayah ayah = ayahs[index - offset];
-        final bool isSelected = ayah.numberInSurah == _selectedAyah;
+        final bool isSelected = ayah.numberInSurah == _selectedAyah ||
+            audio.isCurrentAyah(ayah.numberInSurah);
         final bool isCurrent = audio.isCurrentUrl(ayah.audioUrl);
         return _AyahRow(
           ayah: ayah,
@@ -405,6 +441,174 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
           },
         );
       },
+    );
+  }
+
+  Widget _buildContinuous({
+    required SurahDetail detail,
+    required SettingsState settings,
+    required AudioController audio,
+  }) {
+    final int? activeAyah = audio.currentAyahNumber;
+    final List<InlineSpan> spans = <InlineSpan>[];
+    for (final Ayah ayah in detail.ayahs) {
+      final bool active = activeAyah == ayah.numberInSurah;
+      spans.add(
+        TextSpan(
+          text: '${ayah.text} ',
+          style: AppTheme.quranStyle(
+            fontScale: settings.fontScale,
+            color: Theme.of(context).colorScheme.onSurface,
+          ).copyWith(
+            background: active
+                ? (Paint()
+                  ..color = AppColors.gold.withValues(alpha: 0.28))
+                : null,
+          ),
+        ),
+      );
+      spans.add(
+        TextSpan(
+          text: ' ۝${_arabicNumber(ayah.numberInSurah)} ',
+          style: TextStyle(
+            fontFamily: 'Tajawal',
+            fontSize: 15 * settings.fontScale,
+            fontWeight: FontWeight.w700,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      controller: _scrollController,
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text.rich(
+            TextSpan(children: spans),
+            textAlign: TextAlign.justify,
+            textDirection: TextDirection.rtl,
+          ),
+          const SizedBox(height: 18),
+          Center(
+            child: Text(
+              detail.reciterName.isEmpty
+                  ? 'تلاوة: ${detail.surah.englishName}'
+                  : 'تلاوة: ${detail.reciterName}',
+              style: TextStyle(
+                fontFamily: 'Tajawal',
+                fontSize: 11.5,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _arabicNumber(int number) {
+    const List<String> digits = <String>[
+      '٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩',
+    ];
+    return number
+        .toString()
+        .split('')
+        .map((String char) => digits[int.parse(char)])
+        .join();
+  }
+}
+
+class _ModeSwitch extends StatelessWidget {
+  const _ModeSwitch({required this.continuous, required this.onChanged});
+
+  final bool continuous;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Container(
+      color: scheme.surface,
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: _ModeChip(
+              label: 'آية بآية',
+              icon: Icons.view_agenda_outlined,
+              selected: !continuous,
+              onTap: () => onChanged(false),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _ModeChip(
+              label: 'السورة كاملة',
+              icon: Icons.menu_book_rounded,
+              selected: continuous,
+              onTap: () => onChanged(true),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ModeChip extends StatelessWidget {
+  const _ModeChip({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+          color: selected
+              ? scheme.primary.withValues(alpha: 0.14)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: selected ? AppColors.gold : scheme.outline,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Icon(icon, size: 16, color: scheme.onSurfaceVariant),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'Tajawal',
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onSurface,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

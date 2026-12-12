@@ -3,7 +3,21 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 
-/// مشغّل التلاوة: حالة واحدة للتطبيق كله (آية شغالة، تحميل، خطأ).
+/// مقطع صوتي في قائمة التشغيل المتصل.
+@immutable
+class AudioTrack {
+  const AudioTrack({
+    required this.url,
+    required this.title,
+    required this.ayahNumber,
+  });
+
+  final String url;
+  final String title;
+  final int ayahNumber;
+}
+
+/// مشغّل التلاوة: آية واحدة أو سورة كاملة متصلة، مع تتبّع الآية الشغالة.
 class AudioController extends ChangeNotifier {
   AudioController() {
     _player.playerStateStream.listen(_onPlayerState);
@@ -17,6 +31,10 @@ class AudioController extends ChangeNotifier {
   bool _isPlaying = false;
   String? _error;
 
+  List<AudioTrack> _queue = const <AudioTrack>[];
+  int _queueIndex = 0;
+  bool _isContinuous = false;
+
   String? get currentUrl => _currentUrl;
 
   String get currentTitle => _currentTitle;
@@ -27,7 +45,18 @@ class AudioController extends ChangeNotifier {
 
   String? get error => _error;
 
+  bool get isContinuous => _isContinuous;
+
+  /// رقم الآية الشغالة (أو آخر آية اتشغلت) في السورة.
+  int? get currentAyahNumber =>
+      _isContinuous && _queue.isNotEmpty && _queueIndex < _queue.length
+          ? _queue[_queueIndex].ayahNumber
+          : _singleAyahNumber;
+  int? _singleAyahNumber;
+
   bool isCurrentUrl(String? url) => url != null && _currentUrl == url;
+
+  bool isCurrentAyah(int ayahNumber) => currentAyahNumber == ayahNumber;
 
   Stream<Duration> get positionStream => _player.positionStream;
 
@@ -46,8 +75,13 @@ class AudioController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> toggle({required String url, required String title}) async {
-    if (_currentUrl == url) {
+  /// تشغيل آية واحدة (وضع آية بآية).
+  Future<void> toggle({
+    required String url,
+    required String title,
+    int? ayahNumber,
+  }) async {
+    if (_currentUrl == url && !_isContinuous) {
       if (_isPlaying) {
         await _player.pause();
       } else {
@@ -55,11 +89,33 @@ class AudioController extends ChangeNotifier {
       }
       return;
     }
+    _queue = const <AudioTrack>[];
+    _isContinuous = false;
+    _singleAyahNumber = ayahNumber;
     await _start(url: url, title: title);
+  }
+
+  /// تشغيل السورة كاملة متصلة بدءًا من آية معيّنة.
+  Future<void> playContinuous({
+    required List<AudioTrack> tracks,
+    required int startIndex,
+  }) async {
+    if (tracks.isEmpty) {
+      return;
+    }
+    _queue = tracks;
+    _isContinuous = true;
+    _singleAyahNumber = null;
+    _queueIndex = startIndex.clamp(0, tracks.length - 1);
+    final AudioTrack track = _queue[_queueIndex];
+    await _start(url: track.url, title: track.title);
   }
 
   Future<void> stop() async {
     await _player.stop();
+    _queue = const <AudioTrack>[];
+    _isContinuous = false;
+    _singleAyahNumber = null;
     _currentUrl = null;
     _currentTitle = '';
     _isPlaying = false;
@@ -88,6 +144,15 @@ class AudioController extends ChangeNotifier {
   }
 
   void _onPlayerState(PlayerState playerState) {
+    if (playerState.processingState == ProcessingState.completed &&
+        _isContinuous &&
+        _queueIndex + 1 < _queue.length &&
+        !isLooping) {
+      _queueIndex += 1;
+      final AudioTrack track = _queue[_queueIndex];
+      unawaited(_start(url: track.url, title: track.title));
+      return;
+    }
     final bool playing = playerState.playing &&
         playerState.processingState != ProcessingState.completed;
     if (playing == _isPlaying) {
