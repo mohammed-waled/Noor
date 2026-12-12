@@ -45,6 +45,7 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
   static const int _pageSize = 20;
 
   final ScrollController _scrollController = ScrollController();
+  final Map<int, GlobalKey> _ayahKeys = <int, GlobalKey>{};
   late final SurahRequest _request;
   int _startIndex = 0;
   int _visibleCount = _pageSize;
@@ -133,8 +134,15 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
 
   void _playSelected(SurahDetail detail, AudioController audio) {
     final Ayah? ayah = _selectedIn(detail);
-    final String? url = ayah?.audioUrl;
-    if (ayah == null || url == null) {
+    if (ayah == null) {
+      return;
+    }
+    _playAyah(ayah, detail, audio);
+  }
+
+  void _playAyah(Ayah ayah, SurahDetail detail, AudioController audio) {
+    final String? url = ayah.audioUrl;
+    if (url == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('التلاوة مش متاحة للآية دي.')),
       );
@@ -192,19 +200,52 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
     }
   }
 
-  void _nextAyah(SurahDetail detail) {
+  void _onAyahTap(Ayah ayah, SurahDetail detail, AudioController audio) {
+    setState(() => _selectedAyah = ayah.numberInSurah);
+    _saveLastRead();
+    _playAyah(ayah, detail, audio);
+  }
+
+  void _nextAyah(SurahDetail detail, AudioController audio) {
     final int total = detail.ayahs.length;
-    if (_selectedAyah >= total) {
+    final int? next = nextAyahNumber(current: _selectedAyah, total: total);
+    if (next == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('دي آخر آية في السورة.')),
+      );
       return;
     }
     setState(() {
-      _selectedAyah += 1;
-      final int index = _selectedAyah - 1;
+      _selectedAyah = next;
+      final int index = next - 1;
       if (index >= _startIndex + _visibleCount) {
         _visibleCount = math.min(index - _startIndex + 5, total - _startIndex);
       }
     });
     _saveLastRead();
+    final bool wasPlaying = audio.isPlaying || audio.currentUrl != null;
+    if (_continuous || wasPlaying) {
+      _playAyahAt(next, detail, audio);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final BuildContext? target = _ayahKeys[next]?.currentContext;
+      if (target != null) {
+        Scrollable.ensureVisible(
+          target,
+          alignment: 0.1,
+          duration: const Duration(milliseconds: 250),
+        );
+      }
+    });
+  }
+
+  void _playAyahAt(int ayahNumber, SurahDetail detail, AudioController audio) {
+    for (final Ayah item in detail.ayahs) {
+      if (item.numberInSurah == ayahNumber) {
+        _playAyah(item, detail, audio);
+        return;
+      }
+    }
   }
 
   bool _isBookmarked(List<Bookmark> bookmarks, int ayahNumber) {
@@ -390,7 +431,7 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
                     isBookmarked: _isBookmarked(bookmarks, _selectedAyah),
                     onMore: () => _showMore(detail, bookmarks),
                     onSave: () => _toggleBookmark(detail, bookmarks),
-                    onNext: () => _nextAyah(detail),
+                    onNext: () => _nextAyah(detail, audio),
                     onTafsir: () => _showTafsir(detail),
                   ),
                 ],
@@ -452,6 +493,7 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
             audio.isCurrentAyah(ayah.numberInSurah);
         final bool isCurrent = audio.isCurrentUrl(ayah.audioUrl);
         return _AyahRow(
+          key: _ayahKeys.putIfAbsent(ayah.numberInSurah, GlobalKey.new),
           ayah: ayah,
           fontScale: settings.fontScale,
           selected: isSelected,
@@ -461,10 +503,7 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
                 bookmark.surahNumber == detail.surah.number &&
                 bookmark.ayahNumber == ayah.numberInSurah,
           ),
-          onTap: () {
-            setState(() => _selectedAyah = ayah.numberInSurah);
-            _saveLastRead();
-          },
+          onTap: () => _onAyahTap(ayah, detail, audio),
         );
       },
     );
@@ -475,7 +514,8 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
     required SettingsState settings,
     required AudioController audio,
   }) {
-    final int? activeAyah = audio.currentAyahNumber;
+    final int? activeAyah =
+        audio.currentUrl != null ? audio.currentAyahNumber : _selectedAyah;
     final List<InlineSpan> spans = <InlineSpan>[];
     for (final Ayah ayah in detail.ayahs) {
       final bool active = activeAyah == ayah.numberInSurah;
@@ -688,6 +728,7 @@ class _BasmalaCard extends StatelessWidget {
 
 class _AyahRow extends StatelessWidget {
   const _AyahRow({
+    super.key,
     required this.ayah,
     required this.fontScale,
     required this.selected,

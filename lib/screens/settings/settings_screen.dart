@@ -296,12 +296,12 @@ class SettingsScreen extends ConsumerWidget {
                       ListTile(
                         leading: const Icon(Icons.info_outline_rounded),
                         title: const Text('حول التطبيق'),
-                        subtitle: const Text('نور • الإصدار 1.4.1'),
+                        subtitle: const Text('نور • الإصدار 1.4.2'),
                         trailing: const Icon(Icons.chevron_left_rounded),
                         onTap: () => showAboutDialog(
                           context: context,
                           applicationName: 'نور',
-                          applicationVersion: '1.4.1',
+                          applicationVersion: '1.4.2',
                           children: const <Widget>[
                             Text(
                               'تطبيق لقراءة القرآن الكريم: بيانات السور والآيات '

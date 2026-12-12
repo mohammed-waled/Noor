@@ -17,3 +17,14 @@ PlaybackAction resolvePlaybackAction({
   }
   return PlaybackAction.startNew;
 }
+
+/// رقم الآية التالية، أو null لو إحنا على آخر آية في السورة.
+int? nextAyahNumber({required int current, required int total}) {
+  if (total <= 0) {
+    return null;
+  }
+  if (current >= total) {
+    return null;
+  }
+  return current + 1;
+}

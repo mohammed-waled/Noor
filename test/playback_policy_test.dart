@@ -49,4 +49,14 @@ void main() {
       PlaybackAction.startNew,
     );
   });
+
+  test('زرار الآية التالية بيتقدّم آية واحدة', () {
+    expect(nextAyahNumber(current: 1, total: 7), 2);
+    expect(nextAyahNumber(current: 5, total: 7), 6);
+  });
+
+  test('آخر آية في السورة مفيش بعدها', () {
+    expect(nextAyahNumber(current: 7, total: 7), isNull);
+    expect(nextAyahNumber(current: 286, total: 286), isNull);
+  });
 }
