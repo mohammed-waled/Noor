@@ -10,18 +10,24 @@ import '../../screens/onboarding/onboarding_screen.dart';
 import '../../screens/reader/surah_reader_screen.dart';
 import '../../screens/search/ayah_search_screen.dart';
 import '../../screens/settings/settings_screen.dart';
+import '../../screens/splash/splash_screen.dart';
 import '../../screens/surahs/surahs_screen.dart';
 import '../constants/app_routes.dart';
 import '../state/app_session.dart';
 
-/// الراوتر: 6 مسارات + guard بـredirect يمنع الدخول قبل الإعداد الأول.
+/// الراوتر: 7 مسارات + guard بـredirect يمنع الدخول قبل الإعداد الأول.
+/// الشاشة الأولى هي السبلاك، وبعدها الراوتر هو اللي بيقرّر فين يروح.
 GoRouter buildAppRouter(Ref ref) {
   final AppSession session = ref.read(appSessionProvider);
 
   return GoRouter(
-    initialLocation: AppRoutes.home,
+    initialLocation: AppRoutes.splash,
     refreshListenable: session,
     redirect: (BuildContext context, GoRouterState state) {
+      // السبلاك بتعدّي من غير أي تحويل، هي اللي بتقرّر بعدها.
+      if (state.matchedLocation == AppRoutes.splash) {
+        return null;
+      }
       final bool isOnboarding = state.matchedLocation == AppRoutes.onboarding;
       if (!session.onboardingDone) {
         return isOnboarding ? null : AppRoutes.onboarding;
@@ -32,6 +38,12 @@ GoRouter buildAppRouter(Ref ref) {
       return null;
     },
     routes: <RouteBase>[
+      GoRoute(
+        path: AppRoutes.splash,
+        name: 'splash',
+        builder: (BuildContext context, GoRouterState state) =>
+            const SplashScreen(),
+      ),
       GoRoute(
         path: AppRoutes.onboarding,
         name: 'onboarding',

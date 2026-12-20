@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- نفس لون حواف صورة السبلاك، عشان الانتقال من شاشة النظام للتطبيق يبان سلس -->
+    <color name="noor_launch_background">#1B221B</color>
+</resources>

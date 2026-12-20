@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- أندرويد 12+ بيرسم شاشة إطلاق خاصة بيه، فلازم نفس اللون والأيقونة -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowSplashScreenBackground">@color/noor_launch_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/noor_launch_mark</item>
+        <item name="android:windowBackground">@drawable/launch_background</item>
+    </style>
+    <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@color/noor_launch_background</item>
+    </style>
+</resources>
